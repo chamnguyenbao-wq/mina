@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTemplate(t) {
+      return t is string && t.size() <= 30 && t in [
+        'quiz',
+        'match-up',
+        'random-wheel',
+        'anagram',
+        'group-sort',
+        'flashcards',
+        'picture-flashcards',
+        'true-false'
+      ];
+    }
+
+    function isValidSubject(s) {
+      return s is string && s.size() <= 40 && s in [
+        'English & ESL',
+        'Mathematics',
+        'Science',
+        'Geography',
+        'History',
+        'Languages',
+        'Music & Arts',
+        'General'
+      ];
+    }
+
+    function isValidGradeLevel(g) {
+      return g is string && g.size() <= 30 && g in [
+        'Primary (K–5)',
+        'Middle (6–8)',
+        'High School (9–12)',
+        'Adult & ESL',
+        'All Ages'
+      ];
+    }
+
+    function isValidTheme(th) {
+      return th is string && th.size() <= 20 && th in [
+        'classic',
+        'chalkboard',
+        'clouds',
+        'jungle',
+        'midnight'
+      ];
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'bio', 'subjectSpecialty', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('subjectSpecialty' in data) || (data.subjectSpecialty is string && data.subjectSpecialty.size() <= 50))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'description', 'authorId', 'authorName',
+          'subject', 'gradeLevel', 'template', 'theme', 'isPublic',
+          'tags', 'items', 'playCount', 'likeCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'description', 'authorId', 'authorName',
+          'subject', 'gradeLevel', 'template', 'theme', 'isPublic',
+          'tags', 'items', 'groups', 'playCount', 'likeCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.description is string && data.description.size() <= 400
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && isValidSubject(data.subject)
+        && isValidGradeLevel(data.gradeLevel)
+        && isValidTemplate(data.template)
+        && isValidTheme(data.theme)
+        && data.isPublic is bool
+        && data.tags is list && data.tags.size() <= 6
+        && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 30))
+        && data.items is list && data.items.size() >= 2 && data.items.size() <= 30
+        && data.items[0] is map && data.items[0].keys().size() <= 10
+        && (!('groups' in data) || (data.groups is list && data.groups.size() <= 6 && (data.groups.size() == 0 || (data.groups[0] is string && data.groups[0].size() <= 40))))
+        && data.playCount is int && data.playCount >= 0 && data.playCount <= 100000000
+        && data.likeCount is int && data.likeCount >= 0 && data.likeCount <= 100000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLike(data) {
+      return data.keys().hasAll(['userId', 'activityId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'activityId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.activityId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardScore(data) {
+      return data.keys().hasAll([
+          'activityId', 'userId', 'playerName', 'score',
+          'maxScore', 'timeMs', 'template', 'isPublic', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'activityId', 'userId', 'playerName', 'score',
+          'maxScore', 'timeMs', 'template', 'isPublic', 'createdAt'
+        ])
+        && isValidId(data.activityId)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 40
+        && data.score is int && data.score >= 0 && data.score <= 10000
+        && data.maxScore is int && data.maxScore >= 1 && data.maxScore <= 10000
+        && data.score <= data.maxScore
+        && data.timeMs is int && data.timeMs >= 0 && data.timeMs <= 3600000
+        && isValidTemplate(data.template)
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['activityId', 'userId', 'title', 'template', 'subject', 'createdAt'])
+        && data.keys().hasOnly(['activityId', 'userId', 'title', 'template', 'subject', 'createdAt'])
+        && isValidId(data.activityId)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && isValidTemplate(data.template)
+        && isValidSubject(data.subject)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Users Collection (Strictly Owner-Only, Zero PII)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'subjectSpecialty', 'updatedAt']);
+      allow delete: if false;
+
+      // Bookmarks Subcollection (Master Gate checks parent /users/{userId})
+      match /bookmarks/{bookmarkId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(bookmarkId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && request.auth.uid == userId
+          && isValidBookmark(incoming())
+          && incoming().activityId == bookmarkId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(bookmarkId)
+          && request.auth.uid == userId
+          && existing().userId == request.auth.uid;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Activities Collection (Public Community + Private Drafts)
+    // ---------------------------------------------------------
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId)
+        && (existing().isPublic == true || (isSignedIn() && existing().authorId == request.auth.uid));
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && existing().authorId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().id == activityId
+        && incoming().authorId == request.auth.uid
+        && incoming().playCount == 0
+        && incoming().likeCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action 1: Owner edits activity content/settings
+          (
+            existing().authorId == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().playCount == existing().playCount
+            && incoming().likeCount == existing().likeCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'authorName', 'subject', 'gradeLevel',
+              'template', 'theme', 'isPublic', 'tags', 'items', 'groups', 'updatedAt'
+            ])
+          )
+          // Action 2: Increment play count by exactly +1
+          || (
+            (existing().isPublic == true || existing().authorId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playCount'])
+            && incoming().playCount == existing().playCount + 1
+          )
+          // Action 3: Atomic Like (+1 synchronized with likes subcollection)
+          || (
+            existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likeCount'])
+            && incoming().likeCount == existing().likeCount + 1
+            && !exists(/databases/$(database)/documents/activities/$(activityId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/activities/$(activityId)/likes/$(request.auth.uid))
+          )
+          // Action 4: Atomic Unlike (-1 synchronized with likes subcollection)
+          || (
+            existing().isPublic == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likeCount'])
+            && incoming().likeCount == existing().likeCount - 1
+            && exists(/databases/$(database)/documents/activities/$(activityId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/activities/$(activityId)/likes/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(activityId)
+        && existing().authorId == request.auth.uid;
+
+      // Likes Subcollection (Master Gate + Atomicity Guarantee)
+      match /likes/{userId} {
+        allow get: if isSignedIn() && isValidId(activityId) && isValidId(userId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(activityId) && existing().userId == request.auth.uid;
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(activityId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && isValidActivityLike(incoming())
+          && incoming().activityId == activityId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/activities/$(activityId))
+          && get(/databases/$(database)/documents/activities/$(activityId)).data.isPublic == true
+          && getAfter(/databases/$(database)/documents/activities/$(activityId)).data.likeCount
+            == get(/databases/$(database)/documents/activities/$(activityId)).data.likeCount + 1;
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(activityId)
+          && isValidId(userId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/activities/$(activityId))
+          && getAfter(/databases/$(database)/documents/activities/$(activityId)).data.likeCount
+            == get(/databases/$(database)/documents/activities/$(activityId)).data.likeCount - 1;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Leaderboard Scores Collection (Immutable Once Recorded)
+    // ---------------------------------------------------------
+    match /leaderboardScores/{scoreId} {
+      allow get: if isValidId(scoreId)
+        && (existing().isPublic == true || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if existing().isPublic == true
+        || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(scoreId)
+        && isValidLeaderboardScore(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(scoreId)
+        && existing().userId == request.auth.uid;
+    }
+  }
+}

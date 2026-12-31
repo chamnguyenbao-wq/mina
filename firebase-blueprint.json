@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public educator display profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Educator display name shown on published activities."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional short educator bio."
+        },
+        "subjectSpecialty": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Optional primary teaching subject."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "An interactive educational activity playable across compatible WordGrid templates.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique activity identifier matching document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Title of the educational activity."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Short description of learning objectives and instructions."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the creator."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the creator."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "English & ESL",
+            "Mathematics",
+            "Science",
+            "Geography",
+            "History",
+            "Languages",
+            "Music & Arts",
+            "General"
+          ],
+          "description": "Curriculum subject category."
+        },
+        "gradeLevel": {
+          "type": "string",
+          "maxLength": 30,
+          "enum": [
+            "Primary (K–5)",
+            "Middle (6–8)",
+            "High School (9–12)",
+            "Adult & ESL",
+            "All Ages"
+          ],
+          "description": "Target student age or grade band."
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 30,
+          "enum": [
+            "quiz",
+            "match-up",
+            "random-wheel",
+            "anagram",
+            "group-sort",
+            "flashcards",
+            "picture-flashcards",
+            "true-false"
+          ],
+          "description": "Default interactive template."
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 20,
+          "enum": ["classic", "chalkboard", "clouds", "jungle", "midnight"],
+          "description": "Default visual stage theme."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the activity is listed in the public Community directory."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 6 short topic tags."
+        },
+        "items": {
+          "type": "array",
+          "description": "Between 2 and 30 structured interactive activity item maps."
+        },
+        "groups": {
+          "type": "array",
+          "description": "Optional list of up to 6 category labels for Group Sort."
+        },
+        "playCount": {
+          "type": "number",
+          "description": "Cumulative play counter."
+        },
+        "likeCount": {
+          "type": "number",
+          "description": "Cumulative community likes counter synchronized with likes subcollection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest owner update."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "authorId",
+        "authorName",
+        "subject",
+        "gradeLevel",
+        "template",
+        "theme",
+        "isPublic",
+        "tags",
+        "items",
+        "playCount",
+        "likeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLike": {
+      "title": "ActivityLike",
+      "description": "Atomic like marker linked to an activity's likeCount.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "activityId", "createdAt"]
+    },
+    "LeaderboardScore": {
+      "title": "LeaderboardScore",
+      "description": "Immutable leaderboard submission recorded after completing an activity.",
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "timeMs": {
+          "type": "number"
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 30,
+          "enum": [
+            "quiz",
+            "match-up",
+            "random-wheel",
+            "anagram",
+            "group-sort",
+            "flashcards",
+            "picture-flashcards",
+            "true-false"
+          ]
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "activityId",
+        "userId",
+        "playerName",
+        "score",
+        "maxScore",
+        "timeMs",
+        "template",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A user's saved community activity reference.",
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 30,
+          "enum": [
+            "quiz",
+            "match-up",
+            "random-wheel",
+            "anagram",
+            "group-sort",
+            "flashcards",
+            "picture-flashcards",
+            "true-false"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["activityId", "userId", "title", "template", "subject", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private educator profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "User's saved activities subcollection gated by parent user document."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Public community activities and private educator-authored activities."
+    },
+    "/activities/{activityId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ActivityLike" },
+      "description": "Atomic likes subcollection synchronized with parent activity likeCount."
+    },
+    "/leaderboardScores/{scoreId}": {
+      "schema": { "$ref": "#/entities/LeaderboardScore" },
+      "description": "Immutable activity leaderboard score entries."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "WordGrid Community",
+  "description": "Create, explore, and play interactive educational activities — Quiz, Match Up, Random Wheel, Anagram, Group Sort, Flashcards, and True or False — with instant template switching and live leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
